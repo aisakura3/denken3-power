@@ -56,7 +56,9 @@
   .qchip.done{background:var(--chip)}
   .secttl{font-size:13px;font-weight:700;color:var(--ink2);margin:14px 0 7px}
   .pdfopen{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;margin:0 0 4px}
-  .pdfopen-main{display:flex;width:100%;min-height:52px;font-size:16.5px;padding:12px 16px}
+  .pdfview-wrap{position:relative}
+  .pdfview{display:block;width:100%;height:min(72vh,640px);border:1px solid var(--line);border-radius:8px;background:#fff}
+  .pdfview-loading{position:absolute;top:10px;left:0;right:0;text-align:center;margin:0;pointer-events:none}
   .pdfopen-note{margin:8px 0 0;text-align:center}
   .pdfpager{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
   .pdfpager-cur{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
@@ -92,7 +94,7 @@
   .navrow{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
   dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);max-width:92vw;width:420px}
   dialog::backdrop{background:rgba(0,0,0,.45)}
-  @media (max-width:560px){ .stat{min-width:calc(50% - 4px)} .pdfopen-main{font-size:15.5px} }
+  @media (max-width:560px){ .stat{min-width:calc(50% - 4px)} .pdfview{height:62vh} }
 </style>
 </head>
 <body>
@@ -101,7 +103,7 @@
   <!-- ===== Home ===== -->
   <section id="view-home">
     <h1>電験三種・電力 過去問集</h1>
-    <p class="sub">平成21年度（2009年）から令和8年度上期（2026年）まで、電気技術者試験センターが公表した筆記試験の電力科目、全22回・440小問。問題は公式PDF（新しいタブで開きます）で確認し、(1)〜(5)を選ぶとその場で採点します。1回分を通して解くと点数（100点満点）と所要時間が記録されます。記録はこのブラウザ内に保存されます。</p>
+    <p class="sub">平成21年度（2009年）から令和8年度上期（2026年）まで、電気技術者試験センターが公表した筆記試験の電力科目、全22回・440小問。問題は公式PDFをこの画面の中で確認し、(1)〜(5)を選ぶとその場で採点します。1回分を通して解くと点数（100点満点）と所要時間が記録されます。記録はこのブラウザ内に保存されます。</p>
     <div class="stats" id="home-stats"></div>
     <div class="rowbtns">
       <button class="btn" id="btn-review">復習リスト</button>
@@ -136,8 +138,11 @@
     <h1 id="q-title" style="font-size:18px"></h1>
     <p class="sub" id="q-sub"></p>
     <div class="pdfopen">
-      <a class="btn primary pdfopen-main" id="q-pdf-link" href="#" target="_blank" rel="noopener">公式PDFで問題を見る</a>
-      <p class="note pdfopen-note">公式PDFは新しいタブで開きます。問題を見たら、このタブに戻って回答してください。</p>
+      <div class="pdfview-wrap">
+        <iframe id="q-pdf-frame" class="pdfview" title="公式PDFの問題ページ" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        <p class="note pdfview-loading" id="q-pdf-loading">公式PDFを読み込んでいます…</p>
+      </div>
+      <p class="note pdfopen-note">問題PDFはこの画面の中で表示されます（Googleのビューア経由）。ビューア内でもページ移動・拡大ができます。表示されない場合は<a id="q-pdf-link" href="#" target="_blank" rel="noopener">公式PDFを直接開く</a>。</p>
       <div class="pdfpager">
         <button class="btn small" id="q-pdf-prev" type="button">← 前のページ</button>
         <span class="pdfpager-cur" id="q-pdf-cur"></span>
@@ -226,7 +231,7 @@ let curIdx = -1;
 let revTab = "wrong";
 let timerId = null;
 let freeReveal = {};   // answers given outside a scored run, this page session only
-let curPdfPage = null; // page number the "open PDF" button will open at
+let curPdfPage = null; // page number shown in the embedded PDF viewer
 let curPdfKey = null;  // exam+question key curPdfPage belongs to
 
 function show(name){
@@ -456,10 +461,19 @@ function renderQuestion(){
   const pdfKey = curExam + ":" + q.k;
   if(curPdfKey !== pdfKey){ curPdfKey = pdfKey; curPdfPage = q.p[0]; }
   if(curPdfPage == null || curPdfPage < 1) curPdfPage = q.p[0];
+  const viewerUrl = "https://docs.google.com/viewer?url=" + encodeURIComponent(e.pdf) +
+    "&embedded=true#page=" + curPdfPage;
+  const frame = document.getElementById("q-pdf-frame");
+  const loading = document.getElementById("q-pdf-loading");
+  if(frame.dataset.src !== viewerUrl){
+    frame.dataset.src = viewerUrl;
+    loading.classList.remove("hidden");
+    frame.onload = () => loading.classList.add("hidden");
+    frame.src = viewerUrl;
+  }
   const link = document.getElementById("q-pdf-link");
   link.href = e.pdf + "#page=" + curPdfPage;
-  link.textContent = "公式PDFで問題を見る（" + curPdfPage + "ページ目）";
-  document.getElementById("q-pdf-cur").textContent = curPdfPage + "ページ目を開く";
+  document.getElementById("q-pdf-cur").textContent = curPdfPage + "ページ目を表示";
   const pdfPrev = document.getElementById("q-pdf-prev");
   const pdfNext = document.getElementById("q-pdf-next");
   pdfPrev.disabled = curPdfPage <= 1;
