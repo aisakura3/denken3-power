@@ -142,7 +142,7 @@
         <iframe id="q-pdf-frame" class="pdfview" title="公式PDFの問題ページ" loading="lazy" referrerpolicy="no-referrer"></iframe>
         <p class="note pdfview-loading" id="q-pdf-loading">公式PDFを読み込んでいます…</p>
       </div>
-      <p class="note pdfopen-note">問題PDFはこの画面の中で表示されます（Googleのビューア経由）。ビューア内でもページ移動・拡大ができます。表示されない場合は<a id="q-pdf-link" href="#" target="_blank" rel="noopener">公式PDFを直接開く</a>。</p>
+      <p class="note pdfopen-note">問題PDFはこの画面の中で表示されます（Googleのビューア経由）。ビューアは1ページ目から開くことがあります。その場合は、ビューア下部のページ番号欄に、下に表示しているページ番号を入力するとそのページへ移動できます。表示されない場合は<a id="q-pdf-link" href="#" target="_blank" rel="noopener">公式PDFを直接開く</a>（こちらは指定ページで開きます）。</p>
       <div class="pdfpager">
         <button class="btn small" id="q-pdf-prev" type="button">← 前のページ</button>
         <span class="pdfpager-cur" id="q-pdf-cur"></span>
@@ -473,7 +473,7 @@ function renderQuestion(){
   }
   const link = document.getElementById("q-pdf-link");
   link.href = e.pdf + "#page=" + curPdfPage;
-  document.getElementById("q-pdf-cur").textContent = curPdfPage + "ページ目を表示";
+  document.getElementById("q-pdf-cur").textContent = "対象ページ：" + curPdfPage + "ページ目";
   const pdfPrev = document.getElementById("q-pdf-prev");
   const pdfNext = document.getElementById("q-pdf-next");
   pdfPrev.disabled = curPdfPage <= 1;
